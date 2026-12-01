@@ -277,4 +277,176 @@ export async function deleteEnquiryFromFirestore(enquiryId: string): Promise<voi
   }
 }
 
+/**
+ * Generic helper to upsert a document into Firestore without boilerplate
+ */
+async function syncDocToFirestore(
+  collectionName: string,
+  docId: string,
+  payload: Record<string, any>
+): Promise<void> {
+  if (!docId) return;
+  try {
+    const docRef = doc(db, collectionName, docId);
+    await setDoc(
+      docRef,
+      {
+        ...payload,
+        id: docId,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    console.error(`[Firestore Error] Failed to sync ${collectionName}/${docId}:`, error);
+  }
+}
+
+/**
+ * Generic helper to delete a document and write a tombstone so it never resurrects across git pushes
+ */
+async function deleteDocWithTombstone(
+  collectionName: string,
+  tombstoneCollection: string,
+  docId: string
+): Promise<void> {
+  if (!docId) return;
+  try {
+    await deleteDoc(doc(db, collectionName, docId));
+  } catch (err) {
+    console.warn(`[Firestore Notice] deleteDoc ${collectionName}/${docId}:`, err);
+  }
+  try {
+    await setDoc(doc(db, tombstoneCollection, docId), {
+      id: docId,
+      deletedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn(`[Firestore Notice] tombstone ${tombstoneCollection}/${docId}:`, err);
+  }
+}
+
+export async function syncBlogToFirestore(blog: any): Promise<void> {
+  await syncDocToFirestore('blogs', blog.id, {
+    title: blog.title || '',
+    slug: blog.slug || '',
+    excerpt: blog.excerpt || '',
+    content: blog.content || '',
+    coverImage: blog.coverImage || '',
+    author: blog.author || 'Lappy Square Tech Team',
+    category: blog.category || 'Buying Guide',
+    published: blog.published !== undefined ? Boolean(blog.published) : true,
+    metaTitle: blog.metaTitle || '',
+    metaDescription: blog.metaDescription || '',
+    createdAt: blog.createdAt ? new Date(blog.createdAt).toISOString() : new Date().toISOString(),
+  });
+}
+
+export async function deleteBlogFromFirestore(blogId: string): Promise<void> {
+  await deleteDocWithTombstone('blogs', 'deleted_blogs', blogId);
+}
+
+export async function syncBannerToFirestore(banner: any): Promise<void> {
+  await syncDocToFirestore('banners', banner.id, {
+    title: banner.title || '',
+    subtitle: banner.subtitle || '',
+    imageUrl: banner.imageUrl || '',
+    linkUrl: banner.linkUrl || '/shop',
+    badgeText: banner.badgeText || '',
+    ctaText: banner.ctaText || 'Shop Now',
+    sectionKey: banner.sectionKey || 'HERO',
+    active: banner.active !== undefined ? Boolean(banner.active) : true,
+    displayOrder: Number(banner.displayOrder || 0),
+    createdAt: banner.createdAt ? new Date(banner.createdAt).toISOString() : new Date().toISOString(),
+  });
+}
+
+export async function deleteBannerFromFirestore(bannerId: string): Promise<void> {
+  await deleteDocWithTombstone('banners', 'deleted_banners', bannerId);
+}
+
+export async function syncReviewToFirestore(review: any): Promise<void> {
+  await syncDocToFirestore('reviews', review.id, {
+    productId: review.productId || '',
+    userId: review.userId || '',
+    userName: review.userName || 'Verified Buyer',
+    userEmail: review.userEmail || '',
+    rating: Number(review.rating || 5),
+    title: review.title || '',
+    comment: review.comment || '',
+    isVerifiedPurchase: review.isVerifiedPurchase !== undefined ? Boolean(review.isVerifiedPurchase) : true,
+    isApproved: review.isApproved !== undefined ? Boolean(review.isApproved) : true,
+    createdAt: review.createdAt ? new Date(review.createdAt).toISOString() : new Date().toISOString(),
+  });
+}
+
+export async function deleteReviewFromFirestore(reviewId: string): Promise<void> {
+  await deleteDocWithTombstone('reviews', 'deleted_reviews', reviewId);
+}
+
+export async function syncVideoReviewToFirestore(vr: any): Promise<void> {
+  await syncDocToFirestore('video_reviews', vr.id, {
+    title: vr.title || '',
+    customerName: vr.customerName || '',
+    videoUrl: vr.videoUrl || '',
+    thumbnailUrl: vr.thumbnailUrl || '',
+    laptopModel: vr.laptopModel || '',
+    rating: Number(vr.rating || 5),
+    featured: vr.featured !== undefined ? Boolean(vr.featured) : true,
+    displayOrder: Number(vr.displayOrder || 0),
+    createdAt: vr.createdAt ? new Date(vr.createdAt).toISOString() : new Date().toISOString(),
+  });
+}
+
+export async function deleteVideoReviewFromFirestore(vrId: string): Promise<void> {
+  await deleteDocWithTombstone('video_reviews', 'deleted_video_reviews', vrId);
+}
+
+export async function syncWebsiteSettingToFirestore(setting: any): Promise<void> {
+  await syncDocToFirestore('website_settings', 'global', {
+    dbId: setting.id || '',
+    siteName: setting.siteName || 'Lappy Square',
+    tagline: setting.tagline || '',
+    logoUrl: setting.logoUrl || '',
+    brandAccent: setting.brandAccent || '#0F172A',
+    supportEmail: setting.supportEmail || '',
+    supportPhone: setting.supportPhone || '',
+    supportAddress: setting.supportAddress || '',
+    announcementText: setting.announcementText || '',
+    announcementActive: Boolean(setting.announcementActive),
+    freeShippingThreshold: Number(setting.freeShippingThreshold || 0),
+    defaultShippingCost: Number(setting.defaultShippingCost || 0),
+    taxPercentage: Number(setting.taxPercentage || 0),
+    returnWindowDays: Number(setting.returnWindowDays || 7),
+    warrantyText: setting.warrantyText || '',
+    metaTitle: setting.metaTitle || '',
+    metaDescription: setting.metaDescription || '',
+    instagramUrl: setting.instagramUrl || '',
+    facebookUrl: setting.facebookUrl || '',
+    youtubeUrl: setting.youtubeUrl || '',
+    linkedinUrl: setting.linkedinUrl || '',
+    twitterUrl: setting.twitterUrl || '',
+    whatsappNumber: setting.whatsappNumber || '',
+    googleSiteVerification: setting.googleSiteVerification || '',
+    googleAnalyticsId: setting.googleAnalyticsId || '',
+    aboutContent: setting.aboutContent || '',
+  });
+}
+
+export async function syncBrandSeriesToFirestore(series: any): Promise<void> {
+  await syncDocToFirestore('brand_series', series.id, {
+    brandId: series.brandId || '',
+    brandName: series.brand?.name || series.brandName || '',
+    name: series.name || '',
+    slug: series.slug || '',
+    displayOrder: Number(series.displayOrder || 0),
+    active: series.active !== undefined ? Boolean(series.active) : true,
+  });
+}
+
+export async function deleteBrandSeriesFromFirestore(seriesId: string): Promise<void> {
+  await deleteDocWithTombstone('brand_series', 'deleted_brand_series', seriesId);
+}
+
+
 

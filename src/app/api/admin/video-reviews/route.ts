@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { syncVideoReviewToFirestore, deleteVideoReviewFromFirestore } from '@/lib/firebase';
+import { ensureFirestoreVideoReviewsSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
     await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+    await ensureFirestoreVideoReviewsSynced();
 
     const videoReviews = await prisma.videoReview.findMany({
       orderBy: { displayOrder: 'asc' },
@@ -44,6 +47,7 @@ export async function POST(req: Request) {
       },
     });
 
+    await syncVideoReviewToFirestore(review);
     revalidatePath('/video-reviews');
     revalidatePath('/');
 
@@ -65,6 +69,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Video review ID is required.' }, { status: 400 });
     }
 
+    await ensureFirestoreVideoReviewsSynced();
     const updated = await prisma.videoReview.update({
       where: { id },
       data: {
@@ -79,6 +84,7 @@ export async function PUT(req: Request) {
       },
     });
 
+    await syncVideoReviewToFirestore(updated);
     revalidatePath('/video-reviews');
     revalidatePath('/');
 
@@ -100,7 +106,8 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'Video review ID is required.' }, { status: 400 });
     }
 
-    await prisma.videoReview.delete({
+    await deleteVideoReviewFromFirestore(id);
+    await prisma.videoReview.deleteMany({
       where: { id },
     });
 

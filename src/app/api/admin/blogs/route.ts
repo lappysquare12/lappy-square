@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { syncBlogToFirestore } from '@/lib/firebase';
 
 export async function POST(req: Request) {
   try {
@@ -37,6 +39,13 @@ export async function POST(req: Request) {
         details: `Created blog post "${title}"`,
       },
     });
+
+    await syncBlogToFirestore(blog);
+
+    try {
+      revalidatePath('/blogs');
+      revalidatePath('/admin/blogs');
+    } catch {}
 
     return NextResponse.json({ success: true, blog });
   } catch (err: unknown) {

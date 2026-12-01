@@ -2,11 +2,14 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreBlogsSynced } from '@/lib/firestore-sync';
 import { BookOpen, ArrowRight, Calendar, User, Sparkles, ChevronRight, Clock, Award } from 'lucide-react';
 
-export const revalidate = 60;
+export const revalidate = 0;
+export const dynamic = 'force-dynamic';
 
 export default async function BlogsPage() {
+  await ensureFirestoreBlogsSynced();
   const posts = await prisma.blogPost.findMany({
     where: { published: true },
     orderBy: { createdAt: 'desc' },

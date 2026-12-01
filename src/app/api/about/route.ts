@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { DEFAULT_ABOUT_CONTENT } from '@/lib/about-content';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    await ensureFirestoreSettingsSynced();
     const setting = (await prisma.websiteSetting.findFirst()) as any;
 
     if (setting?.aboutContent) {

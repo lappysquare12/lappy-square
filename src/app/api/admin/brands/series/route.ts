@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { syncBrandSeriesToFirestore, deleteBrandSeriesFromFirestore } from '@/lib/firebase';
+import { ensureFirestoreBrandSeriesSynced } from '@/lib/firestore-sync';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureFirestoreBrandSeriesSynced();
     const { searchParams } = new URL(req.url);
     const brandId = searchParams.get('brandId');
 
@@ -54,6 +57,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await syncBrandSeriesToFirestore(newSeries);
+
     return NextResponse.json({ success: true, series: newSeries });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to create series';
@@ -71,7 +76,8 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Series ID required' }, { status: 400 });
     }
 
-    await prisma.brandSeries.delete({ where: { id } });
+    await deleteBrandSeriesFromFirestore(id);
+    await prisma.brandSeries.deleteMany({ where: { id } });
 
     return NextResponse.json({ success: true, message: 'Series deleted' });
   } catch (err: unknown) {

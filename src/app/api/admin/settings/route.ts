@@ -1,15 +1,20 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { syncWebsiteSettingToFirestore } from '@/lib/firebase';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
+    await ensureFirestoreSettingsSynced();
     let setting = await prisma.websiteSetting.findFirst();
     if (!setting) {
       setting = await prisma.websiteSetting.create({
         data: {},
       });
     }
+
     return NextResponse.json({ success: true, setting });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error';
@@ -21,6 +26,7 @@ export async function PUT(req: Request) {
   try {
     const user = await requireAuth(['SUPER_ADMIN', 'ADMIN']);
     const body = await req.json();
+    await ensureFirestoreSettingsSynced();
 
     let setting = await prisma.websiteSetting.findFirst();
     if (!setting) {
@@ -68,6 +74,13 @@ export async function PUT(req: Request) {
         details: 'Updated global site settings and announcement banner',
       },
     });
+
+    await syncWebsiteSettingToFirestore(setting);
+
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/admin/settings');
+    } catch {}
 
     return NextResponse.json({ success: true, setting });
   } catch (err: unknown) {

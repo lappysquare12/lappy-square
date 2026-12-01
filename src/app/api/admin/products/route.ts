@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { syncProductToFirestore } from '@/lib/firebase';
+import { syncProductToFirestore, syncBrandSeriesToFirestore } from '@/lib/firebase';
 import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 
 export async function GET(req: Request) {
@@ -137,14 +137,16 @@ export async function POST(req: Request) {
         });
         if (!existing) {
           const sSlug = seriesTrimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-          await prisma.brandSeries.create({
+          const createdSeries = await prisma.brandSeries.create({
             data: {
               brandId: foundBrand.id,
               name: seriesTrimmed,
               slug: sSlug || `series-${Date.now()}`,
               active: true,
             },
+            include: { brand: { select: { id: true, name: true, slug: true } } },
           });
+          await syncBrandSeriesToFirestore(createdSeries);
         }
       } catch {
         // ignore duplicate

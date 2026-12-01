@@ -1,5 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreVideoReviewsSynced } from '@/lib/firestore-sync';
 import VideoReviewsAdminClient from './VideoReviewsAdminClient';
 
 export const metadata = {
@@ -9,6 +10,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminVideoReviewsPage() {
+  await ensureFirestoreVideoReviewsSynced();
   const videoReviews = await prisma.videoReview.findMany({
     orderBy: { displayOrder: 'asc' },
   });

@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { DEFAULT_ABOUT_CONTENT } from '@/lib/about-content';
+import { syncWebsiteSettingToFirestore } from '@/lib/firebase';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    await ensureFirestoreSettingsSynced();
     const setting = (await prisma.websiteSetting.findFirst()) as any;
 
     if (setting?.aboutContent) {
@@ -35,6 +39,7 @@ export async function PUT(req: Request) {
   try {
     const user = await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
     const body = await req.json();
+    await ensureFirestoreSettingsSynced();
 
     const jsonString = JSON.stringify(body);
 
@@ -68,6 +73,13 @@ export async function PUT(req: Request) {
     } catch {
       // ignore audit log failure
     }
+
+    await syncWebsiteSettingToFirestore(setting);
+
+    try {
+      revalidatePath('/about');
+      revalidatePath('/admin/about');
+    } catch {}
 
     return NextResponse.json({ success: true, content: body });
   } catch (err: unknown) {

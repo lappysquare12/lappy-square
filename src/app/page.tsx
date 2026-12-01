@@ -12,13 +12,21 @@ import ProductCard from '@/components/ui/ProductCard';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import HomeVideoReviews from '@/components/home/HomeVideoReviews';
 import { ArrowRight, Sparkles, TrendingUp, Zap } from 'lucide-react';
-import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
+import {
+  ensureFirestoreProductsSynced,
+  ensureFirestoreBannersSynced,
+  ensureFirestoreVideoReviewsSynced,
+} from '@/lib/firestore-sync';
 
 export const revalidate = 0;
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  await ensureFirestoreProductsSynced();
+  await Promise.all([
+    ensureFirestoreProductsSynced(),
+    ensureFirestoreBannersSynced(),
+    ensureFirestoreVideoReviewsSynced(),
+  ]);
 
   // Fetch real database records
   const [brands, bestSellers, dealsOfDay, newArrivals, faqs, banners, videoReviews] = await Promise.all([

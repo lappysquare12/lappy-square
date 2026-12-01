@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { syncReviewToFirestore, deleteReviewFromFirestore } from '@/lib/firebase';
+import { ensureFirestoreReviewsSynced } from '@/lib/firestore-sync';
 
 export async function PUT(
   req: Request,
@@ -13,6 +15,7 @@ export async function PUT(
     const body = await req.json();
     const { userName, userEmail, rating, title, comment, isVerifiedPurchase, isApproved } = body;
 
+    await ensureFirestoreReviewsSynced();
     const existing = await prisma.review.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: 'Review not found' }, { status: 404 });
@@ -55,6 +58,7 @@ export async function PUT(
       },
     });
 
+    await syncReviewToFirestore(updated);
     revalidatePath(`/product/${id}`);
     revalidatePath('/admin/reviews');
 
@@ -73,9 +77,10 @@ export async function DELETE(
     await requireAuth(['SUPER_ADMIN', 'ADMIN']);
     const { id } = await params;
 
+    await deleteReviewFromFirestore(id);
     const existing = await prisma.review.findUnique({ where: { id } });
     if (existing) {
-      await prisma.review.delete({ where: { id } });
+      await prisma.review.deleteMany({ where: { id } });
 
       // Recalculate product rating
       const approvedReviews = await prisma.review.findMany({

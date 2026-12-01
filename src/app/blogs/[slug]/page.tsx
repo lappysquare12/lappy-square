@@ -3,10 +3,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreBlogsSynced } from '@/lib/firestore-sync';
 import { ArrowLeft, Calendar, User, BookOpen, Share2, ChevronRight, ShieldCheck, ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 
-export const revalidate = 60;
+export const revalidate = 0;
+export const dynamic = 'force-dynamic';
 
 interface BlogPageProps {
   params: Promise<{
@@ -27,6 +29,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: BlogPageProps): Promise<Metadata> {
+  await ensureFirestoreBlogsSynced();
   const { slug } = await params;
   const post = await prisma.blogPost.findUnique({ where: { slug } });
   if (!post) return { title: 'Article Not Found | Lappy Square' };
@@ -37,6 +40,7 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
 }
 
 export default async function SingleBlogPostPage({ params }: BlogPageProps) {
+  await ensureFirestoreBlogsSynced();
   const { slug } = await params;
   const post = await prisma.blogPost.findUnique({
     where: { slug },

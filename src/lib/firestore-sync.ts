@@ -422,3 +422,501 @@ async function runEnquirySync(): Promise<void> {
     console.warn('Firestore enquiries sync notice:', err);
   }
 }
+
+/**
+ * Shared throttled sync runner with deduplication and retry cooldown on error
+ */
+function createThrottledSync(
+  worker: () => Promise<boolean>,
+  intervalMs = SYNC_INTERVAL_MS
+): (force?: boolean) => Promise<void> {
+  let lastSync = 0;
+  let pending: Promise<void> | null = null;
+
+  return async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastSync < intervalMs) return;
+    if (pending) return pending;
+
+    lastSync = now;
+    pending = worker()
+      .then((ok) => {
+        lastSync = ok ? Date.now() : Date.now() - intervalMs + 2000;
+      })
+      .catch(() => {
+        lastSync = Date.now() - intervalMs + 2000;
+      })
+      .finally(() => {
+        pending = null;
+      });
+
+    return pending;
+  };
+}
+
+async function fetchCollectionAndTombstones(
+  collectionName: string,
+  tombstoneCollection?: string
+): Promise<{ docs: FirestoreDoc[]; tombstoneIds: Set<string> } | null> {
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'lappy-square';
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+  const [docs, tombDocs] = await Promise.all([
+    fetchAllFirestoreCollection(projectId, collectionName, controller.signal),
+    tombstoneCollection
+      ? fetchAllFirestoreCollection(projectId, tombstoneCollection, controller.signal)
+      : Promise.resolve([] as FirestoreDoc[]),
+  ]);
+
+  clearTimeout(timeoutId);
+  if (!docs) return null;
+
+  const tombstoneIds = new Set<string>();
+  if (tombDocs) {
+    for (const t of tombDocs) {
+      const id = t.fields?.id?.stringValue || t.name.split('/').pop();
+      if (id) tombstoneIds.add(id);
+    }
+  }
+
+  return { docs, tombstoneIds };
+}
+
+export const ensureFirestoreBlogsSynced = createThrottledSync(async () => {
+  const result = await fetchCollectionAndTombstones('blogs', 'deleted_blogs');
+  if (!result) return false;
+  const { docs, tombstoneIds } = result;
+
+  if (tombstoneIds.size > 0) {
+    await prisma.blogPost
+      .deleteMany({ where: { id: { in: Array.from(tombstoneIds) } } })
+      .catch(() => null);
+  }
+
+  if (docs.length === 0) return true;
+
+  const existing = await prisma.blogPost.findMany({
+    select: { id: true, slug: true, updatedAt: true },
+  });
+  const existingMap = new Map(existing.map((b) => [b.id, b]));
+  const usedSlugs = new Set(existing.map((b) => b.slug));
+
+  for (const docItem of docs) {
+    const f = docItem.fields;
+    if (!f) continue;
+    const id = f.id?.stringValue || docItem.name.split('/').pop();
+    if (!id || tombstoneIds.has(id)) continue;
+
+    const title = f.title?.stringValue || 'Blog Post';
+    const rawSlug = f.slug?.stringValue || `blog-${id.slice(-6)}`;
+    const excerpt = f.excerpt?.stringValue || '';
+    const content = f.content?.stringValue || '';
+    const coverImage =
+      f.coverImage?.stringValue ||
+      'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&q=80';
+    const author = f.author?.stringValue || 'Lappy Square Tech Team';
+    const category = f.category?.stringValue || 'Buying Guide';
+    const published = f.published?.booleanValue !== undefined ? f.published.booleanValue : true;
+    const metaTitle = f.metaTitle?.stringValue || null;
+    const metaDescription = f.metaDescription?.stringValue || null;
+    const fsUpdatedAt = f.updatedAt?.timestampValue ? new Date(f.updatedAt.timestampValue) : null;
+    const fsCreatedAt = f.createdAt?.stringValue
+      ? new Date(f.createdAt.stringValue)
+      : f.createdAt?.timestampValue
+      ? new Date(f.createdAt.timestampValue)
+      : new Date();
+
+    const local = existingMap.get(id);
+    if (!local) {
+      let uniqueSlug = rawSlug;
+      let sc = 1;
+      while (usedSlugs.has(uniqueSlug)) uniqueSlug = `${rawSlug}-${sc++}`;
+      usedSlugs.add(uniqueSlug);
+
+      await prisma.blogPost.create({
+        data: {
+          id,
+          title,
+          slug: uniqueSlug,
+          excerpt,
+          content,
+          coverImage,
+          author,
+          category,
+          published,
+          metaTitle,
+          metaDescription,
+          createdAt: fsCreatedAt,
+          ...(fsUpdatedAt ? { updatedAt: fsUpdatedAt } : {}),
+        },
+      });
+    } else if (fsUpdatedAt && fsUpdatedAt.getTime() > local.updatedAt.getTime() + 1000) {
+      await prisma.blogPost.update({
+        where: { id },
+        data: {
+          title,
+          excerpt,
+          content,
+          coverImage,
+          author,
+          category,
+          published,
+          metaTitle,
+          metaDescription,
+          updatedAt: fsUpdatedAt,
+        },
+      });
+    }
+  }
+  return true;
+});
+
+export const ensureFirestoreBannersSynced = createThrottledSync(async () => {
+  const result = await fetchCollectionAndTombstones('banners', 'deleted_banners');
+  if (!result) return false;
+  const { docs, tombstoneIds } = result;
+
+  if (tombstoneIds.size > 0) {
+    await prisma.banner
+      .deleteMany({ where: { id: { in: Array.from(tombstoneIds) } } })
+      .catch(() => null);
+  }
+
+  if (docs.length === 0) return true;
+
+  const existing = await prisma.banner.findMany();
+  const existingMap = new Map(existing.map((b) => [b.id, b]));
+
+  for (const docItem of docs) {
+    const f = docItem.fields;
+    if (!f) continue;
+    const id = f.id?.stringValue || docItem.name.split('/').pop();
+    if (!id || tombstoneIds.has(id)) continue;
+
+    const data = {
+      title: f.title?.stringValue || 'Banner',
+      subtitle: f.subtitle?.stringValue || null,
+      imageUrl: f.imageUrl?.stringValue || '',
+      linkUrl: f.linkUrl?.stringValue || '/shop',
+      badgeText: f.badgeText?.stringValue || null,
+      ctaText: f.ctaText?.stringValue || 'Shop Now',
+      sectionKey: f.sectionKey?.stringValue || 'HERO',
+      active: f.active?.booleanValue !== undefined ? f.active.booleanValue : true,
+      displayOrder: getNumField(f.displayOrder, 0),
+    };
+
+    const local = existingMap.get(id);
+    if (!local) {
+      const createdAt = f.createdAt?.stringValue
+        ? new Date(f.createdAt.stringValue)
+        : f.createdAt?.timestampValue
+        ? new Date(f.createdAt.timestampValue)
+        : new Date();
+      await prisma.banner.create({ data: { id, ...data, createdAt } });
+    } else if (
+      local.title !== data.title ||
+      (local.subtitle || null) !== data.subtitle ||
+      local.imageUrl !== data.imageUrl ||
+      local.linkUrl !== data.linkUrl ||
+      (local.badgeText || null) !== data.badgeText ||
+      local.ctaText !== data.ctaText ||
+      local.sectionKey !== data.sectionKey ||
+      local.active !== data.active ||
+      local.displayOrder !== data.displayOrder
+    ) {
+      await prisma.banner.update({ where: { id }, data });
+    }
+  }
+  return true;
+});
+
+export const ensureFirestoreVideoReviewsSynced = createThrottledSync(async () => {
+  const result = await fetchCollectionAndTombstones('video_reviews', 'deleted_video_reviews');
+  if (!result) return false;
+  const { docs, tombstoneIds } = result;
+
+  if (tombstoneIds.size > 0) {
+    await prisma.videoReview
+      .deleteMany({ where: { id: { in: Array.from(tombstoneIds) } } })
+      .catch(() => null);
+  }
+
+  if (docs.length === 0) return true;
+
+  const existing = await prisma.videoReview.findMany();
+  const existingMap = new Map(existing.map((v) => [v.id, v]));
+
+  for (const docItem of docs) {
+    const f = docItem.fields;
+    if (!f) continue;
+    const id = f.id?.stringValue || docItem.name.split('/').pop();
+    if (!id || tombstoneIds.has(id)) continue;
+
+    const data = {
+      title: f.title?.stringValue || 'Customer Review',
+      customerName: f.customerName?.stringValue || 'Customer',
+      videoUrl: f.videoUrl?.stringValue || '',
+      thumbnailUrl: f.thumbnailUrl?.stringValue || null,
+      laptopModel: f.laptopModel?.stringValue || null,
+      rating: getNumField(f.rating, 5),
+      featured: f.featured?.booleanValue !== undefined ? f.featured.booleanValue : true,
+      displayOrder: getNumField(f.displayOrder, 0),
+    };
+
+    const local = existingMap.get(id);
+    if (!local) {
+      const createdAt = f.createdAt?.stringValue
+        ? new Date(f.createdAt.stringValue)
+        : f.createdAt?.timestampValue
+        ? new Date(f.createdAt.timestampValue)
+        : new Date();
+      await prisma.videoReview.create({ data: { id, ...data, createdAt } });
+    } else if (
+      local.title !== data.title ||
+      local.customerName !== data.customerName ||
+      local.videoUrl !== data.videoUrl ||
+      (local.thumbnailUrl || null) !== data.thumbnailUrl ||
+      (local.laptopModel || null) !== data.laptopModel ||
+      local.rating !== data.rating ||
+      local.featured !== data.featured ||
+      local.displayOrder !== data.displayOrder
+    ) {
+      await prisma.videoReview.update({ where: { id }, data });
+    }
+  }
+  return true;
+});
+
+export const ensureFirestoreReviewsSynced = createThrottledSync(async () => {
+  // Ensure products exist first so Review.productId foreign key is valid
+  await ensureFirestoreProductsSynced();
+
+  const result = await fetchCollectionAndTombstones('reviews', 'deleted_reviews');
+  if (!result) return false;
+  const { docs, tombstoneIds } = result;
+
+  const changedProductIds = new Set<string>();
+
+  if (tombstoneIds.size > 0) {
+    const toDelete = await prisma.review.findMany({
+      where: { id: { in: Array.from(tombstoneIds) } },
+      select: { productId: true },
+    });
+    toDelete.forEach((r) => changedProductIds.add(r.productId));
+    await prisma.review
+      .deleteMany({ where: { id: { in: Array.from(tombstoneIds) } } })
+      .catch(() => null);
+  }
+
+  if (docs.length > 0) {
+    const [existingReviews, existingProducts] = await Promise.all([
+      prisma.review.findMany(),
+      prisma.product.findMany({ select: { id: true } }),
+    ]);
+    const existingMap = new Map(existingReviews.map((r) => [r.id, r]));
+    const productIds = new Set(existingProducts.map((p) => p.id));
+
+    for (const docItem of docs) {
+      const f = docItem.fields;
+      if (!f) continue;
+      const id = f.id?.stringValue || docItem.name.split('/').pop();
+      if (!id || tombstoneIds.has(id)) continue;
+
+      const productId = f.productId?.stringValue || '';
+      if (!productId || !productIds.has(productId)) continue;
+
+      const data = {
+        productId,
+        userId: f.userId?.stringValue || null,
+        userName: f.userName?.stringValue || 'Verified Buyer',
+        userEmail: f.userEmail?.stringValue || null,
+        rating: getNumField(f.rating, 5),
+        title: f.title?.stringValue || null,
+        comment: f.comment?.stringValue || '',
+        isVerifiedPurchase:
+          f.isVerifiedPurchase?.booleanValue !== undefined ? f.isVerifiedPurchase.booleanValue : true,
+        isApproved: f.isApproved?.booleanValue !== undefined ? f.isApproved.booleanValue : true,
+      };
+
+      const local = existingMap.get(id);
+      if (!local) {
+        const createdAt = f.createdAt?.stringValue
+          ? new Date(f.createdAt.stringValue)
+          : f.createdAt?.timestampValue
+          ? new Date(f.createdAt.timestampValue)
+          : new Date();
+        await prisma.review.create({ data: { id, ...data, createdAt } });
+        changedProductIds.add(productId);
+      } else if (
+        local.userName !== data.userName ||
+        (local.userEmail || null) !== data.userEmail ||
+        local.rating !== data.rating ||
+        (local.title || null) !== data.title ||
+        local.comment !== data.comment ||
+        local.isVerifiedPurchase !== data.isVerifiedPurchase ||
+        local.isApproved !== data.isApproved
+      ) {
+        await prisma.review.update({ where: { id }, data });
+        changedProductIds.add(productId);
+      }
+    }
+  }
+
+  for (const pid of changedProductIds) {
+    try {
+      const approved = await prisma.review.findMany({
+        where: { productId: pid, isApproved: true },
+        select: { rating: true },
+      });
+      const count = approved.length;
+      const avg =
+        count > 0
+          ? Number((approved.reduce((s, r) => s + r.rating, 0) / count).toFixed(1))
+          : 5.0;
+      await prisma.product.update({
+        where: { id: pid },
+        data: { rating: avg, reviewCount: count },
+      });
+    } catch {}
+  }
+
+  return true;
+});
+
+export const ensureFirestoreBrandSeriesSynced = createThrottledSync(async () => {
+  const result = await fetchCollectionAndTombstones('brand_series', 'deleted_brand_series');
+  if (!result) return false;
+  const { docs, tombstoneIds } = result;
+
+  if (tombstoneIds.size > 0) {
+    await prisma.brandSeries
+      .deleteMany({ where: { id: { in: Array.from(tombstoneIds) } } })
+      .catch(() => null);
+  }
+
+  if (docs.length === 0) return true;
+
+  const [existingSeries, allBrands] = await Promise.all([
+    prisma.brandSeries.findMany(),
+    prisma.brand.findMany(),
+  ]);
+  const existingMap = new Map(existingSeries.map((s) => [s.id, s]));
+  const brandById = new Map(allBrands.map((b) => [b.id, b]));
+  const brandByName = new Map(allBrands.map((b) => [b.name.toLowerCase(), b]));
+
+  for (const docItem of docs) {
+    const f = docItem.fields;
+    if (!f) continue;
+    const id = f.id?.stringValue || docItem.name.split('/').pop();
+    if (!id || tombstoneIds.has(id)) continue;
+
+    const brand =
+      brandById.get(f.brandId?.stringValue || '') ||
+      brandByName.get((f.brandName?.stringValue || '').toLowerCase());
+    if (!brand) continue;
+
+    const name = f.name?.stringValue || '';
+    const slug = f.slug?.stringValue || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const displayOrder = getNumField(f.displayOrder, 0);
+    const active = f.active?.booleanValue !== undefined ? f.active.booleanValue : true;
+    if (!name) continue;
+
+    const local = existingMap.get(id);
+    if (!local) {
+      await prisma.brandSeries
+        .create({
+          data: { id, brandId: brand.id, name, slug, displayOrder, active },
+        })
+        .catch(() => null);
+    } else if (
+      local.brandId !== brand.id ||
+      local.name !== name ||
+      local.slug !== slug ||
+      local.displayOrder !== displayOrder ||
+      local.active !== active
+    ) {
+      await prisma.brandSeries
+        .update({
+          where: { id },
+          data: { brandId: brand.id, name, slug, displayOrder, active },
+        })
+        .catch(() => null);
+    }
+  }
+  return true;
+});
+
+export const ensureFirestoreSettingsSynced = createThrottledSync(async () => {
+  const result = await fetchCollectionAndTombstones('website_settings');
+  if (!result || result.docs.length === 0) return Boolean(result);
+
+  // Pick global doc or first doc
+  const docItem =
+    result.docs.find((d) => d.name.endsWith('/global')) || result.docs[0];
+  const f = docItem?.fields;
+  if (!f) return true;
+
+  const fsUpdatedAt = f.updatedAt?.timestampValue ? new Date(f.updatedAt.timestampValue) : null;
+  const local = await prisma.websiteSetting.findFirst();
+
+  const data = {
+    siteName: f.siteName?.stringValue || 'Lappy Square',
+    tagline: f.tagline?.stringValue || 'Certified Pre-Owned & Refurbished Laptops',
+    logoUrl: f.logoUrl?.stringValue || '',
+    brandAccent: f.brandAccent?.stringValue || '#0F172A',
+    supportEmail: f.supportEmail?.stringValue || 'lappysquare@gmail.com',
+    supportPhone: f.supportPhone?.stringValue || '+91 93769 88788',
+    supportAddress: f.supportAddress?.stringValue || '',
+    announcementText: f.announcementText?.stringValue || '',
+    announcementActive:
+      f.announcementActive?.booleanValue !== undefined ? f.announcementActive.booleanValue : true,
+    freeShippingThreshold: getNumField(f.freeShippingThreshold, 0),
+    defaultShippingCost: getNumField(f.defaultShippingCost, 0),
+    taxPercentage: getNumField(f.taxPercentage, 18),
+    returnWindowDays: getNumField(f.returnWindowDays, 7),
+    warrantyText: f.warrantyText?.stringValue || '',
+    metaTitle: f.metaTitle?.stringValue || '',
+    metaDescription: f.metaDescription?.stringValue || '',
+    instagramUrl: f.instagramUrl?.stringValue || '',
+    facebookUrl: f.facebookUrl?.stringValue || '',
+    youtubeUrl: f.youtubeUrl?.stringValue || '',
+    linkedinUrl: f.linkedinUrl?.stringValue || '',
+    twitterUrl: f.twitterUrl?.stringValue || '',
+    whatsappNumber: f.whatsappNumber?.stringValue || '+91 93769 88788',
+    googleSiteVerification: f.googleSiteVerification?.stringValue || '',
+    googleAnalyticsId: f.googleAnalyticsId?.stringValue || '',
+    aboutContent: f.aboutContent?.stringValue || '',
+  };
+
+  if (!local) {
+    await prisma.websiteSetting.create({
+      data: {
+        ...data,
+        ...(fsUpdatedAt ? { updatedAt: fsUpdatedAt } : {}),
+      },
+    });
+  } else if (fsUpdatedAt && fsUpdatedAt.getTime() > local.updatedAt.getTime() + 1000) {
+    await prisma.websiteSetting.update({
+      where: { id: local.id },
+      data: {
+        ...data,
+        updatedAt: fsUpdatedAt,
+      },
+    });
+  }
+  return true;
+});
+
+export async function ensureAllFirestoreDataSynced(force = false): Promise<void> {
+  await Promise.all([
+    ensureFirestoreProductsSynced(force),
+    ensureFirestoreEnquiriesSynced(force),
+    ensureFirestoreBlogsSynced(force),
+    ensureFirestoreBannersSynced(force),
+    ensureFirestoreVideoReviewsSynced(force),
+    ensureFirestoreReviewsSynced(force),
+    ensureFirestoreSettingsSynced(force),
+    ensureFirestoreBrandSeriesSynced(force),
+  ]);
+}

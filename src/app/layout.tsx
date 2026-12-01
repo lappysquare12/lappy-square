@@ -98,6 +98,7 @@ export const metadata: Metadata = {
 
 import Script from 'next/script';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 
 const GOOGLE_VERIFICATION_TOKEN = 'Ns81kohTB9WgHYt48KBOZ68FqyfffHgwnwaaRnmGGE4';
 
@@ -110,6 +111,7 @@ export default async function RootLayout({
   let gaId = '';
 
   try {
+    await ensureFirestoreSettingsSynced();
     const setting = await prisma.websiteSetting.findFirst({
       select: { googleSiteVerification: true, googleAnalyticsId: true },
     });

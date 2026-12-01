@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { syncReviewToFirestore } from '@/lib/firebase';
 
 export async function POST(req: Request) {
   try {
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
       console.error('Failed to update product review metrics:', e);
     }
 
+    await syncReviewToFirestore(newReview);
     revalidatePath(`/product/${productId}`);
     revalidatePath('/admin/reviews');
 

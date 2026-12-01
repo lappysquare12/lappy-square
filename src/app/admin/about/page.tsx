@@ -1,6 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 import AboutCMSClient from './AboutCMSClient';
 import { DEFAULT_ABOUT_CONTENT } from '@/lib/about-content';
 
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminAboutPage() {
   await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+  await ensureFirestoreSettingsSynced();
 
   let initialContent = DEFAULT_ABOUT_CONTENT;
   try {

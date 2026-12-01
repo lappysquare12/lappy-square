@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreVideoReviewsSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
+    await ensureFirestoreVideoReviewsSynced();
     const videoReviews = await prisma.videoReview.findMany({
       where: { featured: true },
       orderBy: { displayOrder: 'asc' },

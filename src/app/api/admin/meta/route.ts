@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreBrandSeriesSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
+    await ensureFirestoreBrandSeriesSynced();
     const [brands, categories, brandSeries] = await Promise.all([
       prisma.brand.findMany({
         where: { active: true },

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { syncProductToFirestore } from '@/lib/firebase';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 import { applyWhiteBackgroundToUrl, removeWhiteBackgroundFromUrl } from '@/lib/cloudinary';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     await requireAuth(['SUPER_ADMIN', 'ADMIN']);
+    await ensureFirestoreProductsSynced();
 
     const images = await prisma.productImage.findMany({
       select: { id: true, url: true, isPrimary: true, productId: true },
@@ -36,6 +38,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     await requireAuth(['SUPER_ADMIN', 'ADMIN']);
+    await ensureFirestoreProductsSynced();
     const body = await req.json().catch(() => ({}));
     const action = body.action || 'apply'; // 'apply' | 'revert'
 

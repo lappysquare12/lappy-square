@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreReviewsSynced } from '@/lib/firestore-sync';
 import { Star, CheckCircle2, MessageSquare, AlertCircle } from 'lucide-react';
 import ReviewTableActions from './ReviewTableActions';
 import AddReviewModal from './AddReviewModal';
@@ -10,6 +11,7 @@ export const revalidate = 0;
 
 export default async function AdminReviewsPage() {
   await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+  await ensureFirestoreReviewsSynced();
 
   const [reviews, products] = await Promise.all([
     prisma.review.findMany({

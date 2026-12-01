@@ -1,6 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreSettingsSynced } from '@/lib/firestore-sync';
 import SettingsForm from './SettingsForm';
 import ChangePasswordForm from './ChangePasswordForm';
 
@@ -8,6 +9,7 @@ export const revalidate = 0;
 
 export default async function AdminSettingsPage() {
   await requireAuth(['SUPER_ADMIN', 'ADMIN']);
+  await ensureFirestoreSettingsSynced();
 
   let setting = await prisma.websiteSetting.findFirst();
   if (!setting) {

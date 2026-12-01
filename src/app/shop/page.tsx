@@ -6,7 +6,7 @@ import ShopFilters from './ShopFilters';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import { SlidersHorizontal, Laptop, ChevronRight, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Prisma } from '@prisma/client';
-import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
+import { ensureFirestoreProductsSynced, ensureFirestoreBrandSeriesSynced } from '@/lib/firestore-sync';
 
 export const revalidate = 0;
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,10 @@ interface ShopPageProps {
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
-  await ensureFirestoreProductsSynced();
+  await Promise.all([
+    ensureFirestoreProductsSynced(),
+    ensureFirestoreBrandSeriesSynced(),
+  ]);
   const params = await searchParams;
   const {
     q,

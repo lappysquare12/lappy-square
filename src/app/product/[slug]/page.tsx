@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import ProductDetailClient from './ProductDetailClient';
 import type { Metadata } from 'next';
-import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
+import { ensureFirestoreProductsSynced, ensureFirestoreReviewsSynced } from '@/lib/firestore-sync';
 
 export const revalidate = 0;
 export const dynamic = 'force-dynamic';
@@ -52,7 +52,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  await ensureFirestoreProductsSynced();
+  await Promise.all([
+    ensureFirestoreProductsSynced(),
+    ensureFirestoreReviewsSynced(),
+  ]);
   const { slug } = await params;
 
   const product = await prisma.product.findUnique({

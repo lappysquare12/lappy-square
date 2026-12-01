@@ -1,5 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreVideoReviewsSynced } from '@/lib/firestore-sync';
 import VideoReviewsClient from './VideoReviewsClient';
 import type { Metadata } from 'next';
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function VideoReviewsPage() {
+  await ensureFirestoreVideoReviewsSynced();
   const videoReviews = await prisma.videoReview.findMany({
     where: { featured: true },
     orderBy: { displayOrder: 'asc' },

@@ -2,9 +2,12 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { syncBannerToFirestore, deleteBannerFromFirestore } from '@/lib/firebase';
+import { ensureFirestoreBannersSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
+    await ensureFirestoreBannersSynced();
     const banners = await prisma.banner.findMany({
       orderBy: { displayOrder: 'asc' },
     });
@@ -43,6 +46,7 @@ export async function POST(req: Request) {
       },
     });
 
+    await syncBannerToFirestore(banner);
     revalidatePath('/');
     revalidatePath('/admin/banners');
 
@@ -64,6 +68,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Banner ID is required.' }, { status: 400 });
     }
 
+    await ensureFirestoreBannersSynced();
     const banner = await prisma.banner.update({
       where: { id },
       data: {
@@ -79,6 +84,7 @@ export async function PUT(req: Request) {
       },
     });
 
+    await syncBannerToFirestore(banner);
     revalidatePath('/');
     revalidatePath('/admin/banners');
 
@@ -100,7 +106,8 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'Banner ID is required.' }, { status: 400 });
     }
 
-    await prisma.banner.delete({
+    await deleteBannerFromFirestore(id);
+    await prisma.banner.deleteMany({
       where: { id },
     });
 

@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { syncReviewToFirestore } from '@/lib/firebase';
+import { ensureFirestoreReviewsSynced } from '@/lib/firestore-sync';
 
 export async function GET() {
   try {
     await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+    await ensureFirestoreReviewsSynced();
 
     const reviews = await prisma.review.findMany({
       include: {
@@ -79,6 +82,7 @@ export async function POST(req: Request) {
       console.error('Failed to update product review metrics:', e);
     }
 
+    await syncReviewToFirestore(newReview);
     revalidatePath('/admin/reviews');
     revalidatePath('/products');
 

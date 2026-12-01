@@ -1,6 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreBrandSeriesSynced, ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 import BrandSeriesManager from './BrandSeriesManager';
 import { Tag } from 'lucide-react';
 
@@ -9,6 +10,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminBrandsPage() {
   await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+  await Promise.all([
+    ensureFirestoreBrandSeriesSynced(),
+    ensureFirestoreProductsSynced(),
+  ]);
 
   const brands = await prisma.brand.findMany({
     include: {
