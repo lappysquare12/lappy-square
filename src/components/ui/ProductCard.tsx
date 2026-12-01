@@ -22,7 +22,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCompare, CompareProduct } from '@/context/CompareContext';
 import BrandLogo from '@/components/ui/BrandLogos';
-import { formatMaskedPrice } from '@/lib/price';
+import { formatDisplayPrice, formatStorageLabel } from '@/lib/price';
 import { generateSingleProductWhatsAppUrl } from '@/lib/whatsapp-order';
 
 export interface ProductCardProps {
@@ -33,6 +33,7 @@ export interface ProductCardProps {
     sku: string;
     price: number;
     originalPrice: number;
+    showFullPrice?: boolean;
     conditionGrade: 'LIKE_NEW' | 'EXCELLENT' | 'GOOD';
     batteryHealth?: string | null;
     warrantyMonths: number;
@@ -98,6 +99,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     processor: product.processor,
     ramGb: product.ramGb,
     storageGb: product.storageGb,
+    storageType: product.storageType,
     conditionGrade: gradeDisplay.text,
     imageUrl: imageUrl,
   });
@@ -112,10 +114,12 @@ export default function ProductCard({ product }: ProductCardProps) {
       sku: product.sku,
       price: product.price,
       originalPrice: product.originalPrice,
+      showFullPrice: product.showFullPrice,
       image: imageUrl,
       conditionGrade: product.conditionGrade,
       ramGb: product.ramGb,
       storageGb: product.storageGb,
+      storageType: product.storageType,
       processor: product.processor,
       stock: product.stock,
     });
@@ -133,11 +137,13 @@ export default function ProductCard({ product }: ProductCardProps) {
         slug: product.slug,
         price: product.price,
         originalPrice: product.originalPrice,
+        showFullPrice: product.showFullPrice,
         image: imageUrl,
         brand: product.brand?.name || 'Lappy Square',
         processor: product.processor,
         ramGb: product.ramGb,
         storageGb: product.storageGb,
+        storageType: product.storageType,
         conditionGrade: product.conditionGrade,
         warrantyMonths: product.warrantyMonths,
         batteryHealth: product.batteryHealth || 'Tested Lab OK',
@@ -283,7 +289,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
           <div className="flex items-center gap-2 bg-slate-50/90 border border-slate-200/80 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl">
             <HardDrive className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
-            <span className="truncate font-semibold">{product.storageGb}GB SSD</span>
+            <span className="truncate font-semibold">{formatStorageLabel(product.storageGb, product.storageType)}</span>
           </div>
           <div className="flex items-center gap-2 bg-blue-50/90 border border-blue-200 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-blue-900">
             <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 flex-shrink-0" />
@@ -300,10 +306,10 @@ export default function ProductCard({ product }: ProductCardProps) {
       <div className="pt-3.5 sm:pt-4 border-t border-slate-100 px-0.5">
         <div className="flex flex-wrap items-baseline gap-2 mb-3.5 sm:mb-4">
           <span className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-950 tracking-tight" title="Get Today's Best Price on WhatsApp">
-            {formatMaskedPrice(product.price)}
+            {formatDisplayPrice(product.price, product.showFullPrice)}
           </span>
           <span className="text-xs sm:text-sm text-slate-400 line-through">
-            {formatMaskedPrice(product.originalPrice)}
+            {formatDisplayPrice(product.originalPrice, product.showFullPrice)}
           </span>
           <span className="text-[10px] sm:text-xs text-emerald-700 font-extrabold ml-auto flex items-center gap-1 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-md">
             <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" />

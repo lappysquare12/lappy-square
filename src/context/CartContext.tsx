@@ -10,10 +10,12 @@ export interface CartItem {
   sku: string;
   price: number;
   originalPrice: number;
+  showFullPrice?: boolean;
   image: string;
   conditionGrade: string;
   ramGb: number;
   storageGb: number;
+  storageType?: string | null;
   processor: string;
   quantity: number;
   stock: number;

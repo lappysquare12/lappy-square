@@ -14,6 +14,7 @@ export async function GET() {
         'Condition': 'Like New',
         'Price': 24999,
         'OriginalPrice': 78000,
+        'Show_Full_Price': 'No',
         'Stock': 1,
         'Processor': 'Intel Core i5',
         'ProcessorModel': 'Core i5 8350U',
@@ -40,14 +41,15 @@ export async function GET() {
         'Condition': 'Excellent',
         'Price': 27499,
         'OriginalPrice': 89000,
+        'Show_Full_Price': 'No',
         'Stock': 2,
         'Processor': 'Intel Core i7',
         'ProcessorModel': 'Core i7 8650U',
         'ProcessorGen': '8th Gen',
         'RAM_GB': 16,
         'RAM_Type': 'DDR4',
-        'Storage_GB': 512,
-        'Storage_Type': 'M.2 NVMe SSD',
+        'Storage_GB': 1280,
+        'Storage_Type': '256GB SSD + 1TB HDD',
         'ScreenSize': '14.0 Inch FHD',
         'DisplayResolution': '1920 x 1080 Anti-Glare',
         'GraphicsCard': 'Intel UHD Graphics 620',
@@ -66,14 +68,15 @@ export async function GET() {
         'Condition': 'Like New',
         'Price': 25999,
         'OriginalPrice': 82000,
+        'Show_Full_Price': 'Yes',
         'Stock': 1,
         'Processor': 'Intel Core i5',
         'ProcessorModel': 'Core i5 8265U',
         'ProcessorGen': '8th Gen',
         'RAM_GB': 16,
         'RAM_Type': 'DDR4',
-        'Storage_GB': 512,
-        'Storage_Type': 'High Speed SSD',
+        'Storage_GB': 1024,
+        'Storage_Type': '1TB SATA HDD',
         'ScreenSize': '14.0 Inch FHD',
         'DisplayResolution': '1920 x 1080 IPS',
         'GraphicsCard': 'Intel UHD Graphics',
@@ -97,6 +100,7 @@ export async function GET() {
       { wch: 14 }, // Condition
       { wch: 10 }, // Price
       { wch: 14 }, // OriginalPrice
+      { wch: 15 }, // Show_Full_Price
       { wch: 8 },  // Stock
       { wch: 15 }, // Processor
       { wch: 18 }, // ProcessorModel

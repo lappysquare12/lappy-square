@@ -302,7 +302,7 @@ export default function ShopFilters({ brands, brandSeries = [] }: FilterProps) {
       {/* Storage Options */}
       <div className="border-t border-slate-100 pt-4">
         <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2.5">
-          SSD Storage
+          Storage Capacity
         </label>
         <div className="grid grid-cols-3 gap-2 text-xs">
           {[

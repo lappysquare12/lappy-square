@@ -143,6 +143,7 @@ model Product {
   conditionGrade      ConditionGrade     @default(EXCELLENT)
   price               Int
   originalPrice       Int
+  showFullPrice       Boolean            @default(false)
   stock               Int                @default(1)
   featured            Boolean            @default(false)
   bestSeller          Boolean            @default(false)

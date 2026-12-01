@@ -90,7 +90,7 @@ async function migrateSqlite() {
         console.log('[migrate-sqlite] Table BrandSeries already exists.');
       }
 
-      // 2C. Check Product table for missing series column
+      // 2C. Check Product table for missing series or showFullPrice columns
       const productCols = await prisma.$queryRawUnsafe("PRAGMA table_info('Product');");
       if (Array.isArray(productCols) && productCols.length > 0) {
         const prodColNames = new Set(productCols.map((c) => c.name));
@@ -101,6 +101,15 @@ async function migrateSqlite() {
           );
         } else {
           console.log('[migrate-sqlite] Column Product.series already exists.');
+        }
+
+        if (!prodColNames.has('showFullPrice')) {
+          console.log('[migrate-sqlite] Adding missing column: Product.showFullPrice');
+          await prisma.$executeRawUnsafe(
+            "ALTER TABLE \"Product\" ADD COLUMN \"showFullPrice\" BOOLEAN NOT NULL DEFAULT 0;"
+          );
+        } else {
+          console.log('[migrate-sqlite] Column Product.showFullPrice already exists.');
         }
       }
 

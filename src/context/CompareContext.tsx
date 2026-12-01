@@ -8,12 +8,14 @@ export interface CompareProduct {
   slug: string;
   price: number;
   originalPrice: number;
+  showFullPrice?: boolean;
   image: string;
   brand: string;
   conditionGrade: string;
   processor: string;
   ramGb: number;
   storageGb: number;
+  storageType?: string | null;
   screenSize: string;
   graphicsCard?: string | null;
   os: string;

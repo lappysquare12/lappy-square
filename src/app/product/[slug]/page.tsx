@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import ProductDetailClient from './ProductDetailClient';
+import { formatDisplayPrice, formatFullStorageLabel } from '@/lib/price';
 import type { Metadata } from 'next';
 import { ensureFirestoreProductsSynced, ensureFirestoreReviewsSynced } from '@/lib/firestore-sync';
 
@@ -42,10 +43,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   return {
     title: `${product.title} — Lappy Square Refurbished`,
-    description: `Buy certified refurbished ${product.title} with ${product.ramGb}GB RAM, ${product.storageGb}GB ${product.storageType}, 45-point testing report and genuine accessories.`,
+    description: `Buy certified refurbished ${product.title} with ${product.ramGb}GB RAM, ${formatFullStorageLabel(product.storageGb, product.storageType)}, 45-point testing report and genuine accessories.`,
     openGraph: {
       title: `${product.title} | Lappy Square`,
-      description: `Certified Refurbished • ₹${product.price.toLocaleString('en-IN')} (Original: ₹${product.originalPrice.toLocaleString('en-IN')})`,
+      description: `Certified Refurbished • ${formatDisplayPrice(product.price, product.showFullPrice)} (Original: ${formatDisplayPrice(product.originalPrice, product.showFullPrice)})`,
       images: [{ url: imageUrl }],
     },
   };

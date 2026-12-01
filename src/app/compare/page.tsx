@@ -21,7 +21,7 @@ import {
   Sparkles,
   Layers
 } from 'lucide-react';
-import { formatMaskedPrice } from '@/lib/price';
+import { formatDisplayPrice, formatStorageLabel } from '@/lib/price';
 
 export default function ComparePage() {
   const { compareItems, removeFromCompare, clearCompare } = useCompare();
@@ -144,10 +144,10 @@ export default function ComparePage() {
 
                       <div className="flex items-baseline gap-2 pt-1">
                         <span className="text-lg font-black text-white">
-                          {formatMaskedPrice(item.price)}
+                          {formatDisplayPrice(item.price, item.showFullPrice)}
                         </span>
                         <span className="text-xs text-slate-500 line-through">
-                          {formatMaskedPrice(item.originalPrice)}
+                          {formatDisplayPrice(item.originalPrice, item.showFullPrice)}
                         </span>
                       </div>
 
@@ -160,10 +160,12 @@ export default function ComparePage() {
                             sku: `CMP-${item.id.slice(0, 5)}`,
                             price: item.price,
                             originalPrice: item.originalPrice,
+                            showFullPrice: item.showFullPrice,
                             image: item.image,
                             conditionGrade: item.conditionGrade,
                             ramGb: item.ramGb,
                             storageGb: item.storageGb,
+                            storageType: item.storageType,
                             processor: item.processor,
                             stock: 1,
                           })
@@ -210,10 +212,10 @@ export default function ComparePage() {
               </tr>
 
               <tr>
-                <td className="p-4 bg-slate-950/80 font-bold text-slate-200">SSD Storage</td>
+                <td className="p-4 bg-slate-950/80 font-bold text-slate-200">Storage</td>
                 {compareItems.map((item) => (
                   <td key={item.id} className="p-4 border-l border-slate-800/80 font-bold text-white">
-                    {item.storageGb}GB NVMe SSD
+                    {formatStorageLabel(item.storageGb, item.storageType)}
                   </td>
                 ))}
               </tr>

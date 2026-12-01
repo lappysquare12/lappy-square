@@ -1,8 +1,5 @@
 /**
- * Helper to mask prices per client requirement:
- * "Price show nahi karni hai aapn ko ek digit dikhna hai
- *  Like 15000 ka hai to Aage pcihe xx lag jaaye aaisa kuch"
- * E.g.:
+ * Helper to mask prices per default store configuration:
  *  15000 -> ₹1X,XXX
  *  45999 -> ₹4X,XXX
  *  9999  -> ₹9,XXX
@@ -28,11 +25,80 @@ export function formatMaskedPrice(price: number | null | undefined): string {
   return formatIndianMasked(rawMasked);
 }
 
+/**
+ * Formats price respecting per-product `showFullPrice` flag:
+ * - false/undefined (default): masked (e.g. ₹2X,XXX)
+ * - true: full exact price (e.g. ₹24,999)
+ */
+export function formatDisplayPrice(
+  price: number | null | undefined,
+  showFullPrice?: boolean | null
+): string {
+  if (showFullPrice) {
+    if (price === null || price === undefined || isNaN(price)) {
+      return '₹0';
+    }
+    return `₹${Math.round(price).toLocaleString('en-IN')}`;
+  }
+  return formatMaskedPrice(price);
+}
+
 function formatIndianMasked(s: string): string {
   if (s.length <= 3) return `₹${s}`;
   const last3 = s.slice(-3);
   const rest = s.slice(0, -3);
-  // Group rest by pairs of 2 from the right
   const formattedRest = rest.replace(/\B(?=([0-9X]{2})+(?![0-9X]))/g, ',');
   return `₹${formattedRest},${last3}`;
+}
+
+export function formatStorageCapacity(gb: number | null | undefined): string {
+  const val = Number(gb || 0);
+  if (!val) return '512GB';
+  if (val >= 1024 && val % 1024 === 0) {
+    return `${val / 1024}TB`;
+  }
+  return `${val}GB`;
+}
+
+/**
+ * Compact label for Product Cards, Search, Cart & Inventory rows.
+ * Supports SSD, HDD, and Both (SSD + HDD).
+ */
+export function formatStorageLabel(
+  storageGb: number | null | undefined,
+  storageType?: string | null
+): string {
+  const raw = (storageType || 'SSD').trim().replace(/\s+/g, ' ');
+  const cap = formatStorageCapacity(storageGb);
+
+  // Dual storage (e.g. "256GB SSD + 1TB HDD")
+  if (raw.includes('+') || (/ssd/i.test(raw) && /hdd/i.test(raw))) {
+    return raw;
+  }
+
+  // HDD only (extract capacity if already included in storageType, e.g. "500 GB HDD")
+  if (/hdd/i.test(raw)) {
+    const capMatch = raw.match(/(\d+(?:\.\d+)?)\s*(GB|TB)/i);
+    if (capMatch) {
+      return `${capMatch[1]}${capMatch[2].toUpperCase()} HDD`;
+    }
+    return `${cap} HDD`;
+  }
+
+  // SSD (default)
+  return `${cap} SSD`;
+}
+
+/**
+ * Detailed storage label for Product Detail specifications table.
+ */
+export function formatFullStorageLabel(
+  storageGb: number | null | undefined,
+  storageType?: string | null
+): string {
+  const raw = (storageType || 'SSD').trim().replace(/\s+/g, ' ');
+  if (/\d+\s*(GB|TB)/i.test(raw)) {
+    return raw;
+  }
+  return `${formatStorageCapacity(storageGb)} ${raw}`;
 }

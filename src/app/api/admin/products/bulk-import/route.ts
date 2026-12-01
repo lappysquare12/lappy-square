@@ -122,6 +122,8 @@ export async function POST(req: Request) {
       const weightKg = String(row['WeightKg'] || row['weightKg'] || '1.4 kg').trim();
       const description = String(row['Description'] || row['description'] || '45-Point Certified Refurbished Laptop with 1-Year Warranty.').trim();
       const stock = Number(row['Stock'] || row['stock'] || 1);
+      const showPriceRaw = String(row['Show_Full_Price'] || row['showFullPrice'] || '').trim().toLowerCase();
+      const showFullPrice = showPriceRaw === 'yes' || showPriceRaw === 'true' || showPriceRaw === '1';
 
       // Generate unique slug
       const baseSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -150,6 +152,7 @@ export async function POST(req: Request) {
             conditionGrade,
             price,
             originalPrice,
+            showFullPrice,
             stock,
             processor,
             processorModel,

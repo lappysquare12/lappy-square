@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
-import { formatMaskedPrice } from '@/lib/price';
+import { formatDisplayPrice, formatStorageLabel } from '@/lib/price';
 
 export async function GET(req: Request) {
   try {
@@ -31,9 +31,11 @@ export async function GET(req: Request) {
         sku: true,
         price: true,
         originalPrice: true,
+        showFullPrice: true,
         processor: true,
         ramGb: true,
         storageGb: true,
+        storageType: true,
         conditionGrade: true,
         brand: {
           select: { name: true, slug: true },
@@ -51,9 +53,9 @@ export async function GET(req: Request) {
       title: p.title,
       slug: p.slug,
       sku: p.sku,
-      maskedPrice: formatMaskedPrice(p.price),
+      maskedPrice: formatDisplayPrice(p.price, p.showFullPrice),
       imageUrl: p.images[0]?.url || 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=400&q=80',
-      specs: `${p.processor} • ${p.ramGb}GB RAM • ${p.storageGb}GB SSD`,
+      specs: `${p.processor} • ${p.ramGb}GB RAM • ${formatStorageLabel(p.storageGb, p.storageType)}`,
       brandName: p.brand?.name,
     }));
 

@@ -37,6 +37,7 @@ export interface FirestoreProduct {
   sku: string;
   price: number;
   originalPrice: number;
+  showFullPrice?: boolean;
   stock: number;
   conditionGrade: string;
   brandName?: string;
@@ -89,6 +90,7 @@ export async function syncProductToFirestore(product: any): Promise<void> {
       sku: product.sku,
       price: Number(product.price),
       originalPrice: Number(product.originalPrice || product.price),
+      showFullPrice: Boolean(product.showFullPrice),
       stock: Number(product.stock !== undefined ? product.stock : 1),
       conditionGrade: product.conditionGrade || 'EXCELLENT',
       brandId: product.brandId || '',

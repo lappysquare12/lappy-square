@@ -108,6 +108,16 @@ async function ensureSqliteSchemaSafe() {
       }
     }
 
+    const productCols = (await prisma.$queryRawUnsafe("PRAGMA table_info('Product');")) as Array<{ name: string }>;
+    if (Array.isArray(productCols) && productCols.length > 0) {
+      const prodColNames = new Set(productCols.map((c) => c.name));
+      if (!prodColNames.has('showFullPrice')) {
+        await prisma.$executeRawUnsafe(
+          "ALTER TABLE \"Product\" ADD COLUMN \"showFullPrice\" BOOLEAN NOT NULL DEFAULT 0;"
+        );
+      }
+    }
+
     const tables = (await prisma.$queryRawUnsafe(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='VideoReview';"
     )) as Array<{ name: string }>;

@@ -10,14 +10,17 @@ import {
   Plus,
   Filter,
   Eye,
+  EyeOff,
   Edit2,
   Trash2,
   CheckCircle2,
   Sparkles,
   Laptop,
   Tag,
-  Camera
+  Camera,
+  Loader2
 } from 'lucide-react';
+import { formatStorageLabel } from '@/lib/price';
 import ProductTableActions from './ProductTableActions';
 import FirestoreSyncButton from './FirestoreSyncButton';
 import ExcelBulkImportModal from './ExcelBulkImportModal';
@@ -34,10 +37,12 @@ interface ProductItem {
   conditionGrade: string;
   price: number;
   originalPrice: number;
+  showFullPrice?: boolean;
   stock: number;
   processor: string;
   ramGb: number;
   storageGb: number;
+  storageType?: string | null;
   batteryHealth?: string | null;
   active: boolean;
   images: { url: string }[];
@@ -49,11 +54,35 @@ export default function ProductInventoryClient({
   initialProducts: ProductItem[];
 }) {
   const router = useRouter();
-  const [products] = useState<ProductItem[]>(initialProducts);
+  const [products, setProducts] = useState<ProductItem[]>(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedSku, setCopiedSku] = useState<string | null>(null);
+  const [togglingPriceId, setTogglingPriceId] = useState<string | null>(null);
+
+  const handleTogglePriceVisibility = async (productId: string, currentVal: boolean) => {
+    const nextVal = !currentVal;
+    setTogglingPriceId(productId);
+    setProducts((prev) =>
+      prev.map((item) => (item.id === productId ? { ...item, showFullPrice: nextVal } : item))
+    );
+    try {
+      const res = await fetch(`/api/admin/products/${productId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showFullPrice: nextVal }),
+      });
+      if (!res.ok) throw new Error('Failed');
+    } catch {
+      // revert on failure
+      setProducts((prev) =>
+        prev.map((item) => (item.id === productId ? { ...item, showFullPrice: currentVal } : item))
+      );
+    } finally {
+      setTogglingPriceId(null);
+    }
+  };
 
   const brands = useMemo(() => {
     const map = new Map<string, string>();
@@ -239,7 +268,7 @@ export default function ProductInventoryClient({
                     <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-600 font-medium">
                       <span className="bg-slate-100 px-1.5 py-0.5 rounded">{p.processor}</span>
                       <span className="bg-slate-100 px-1.5 py-0.5 rounded">{p.ramGb}GB RAM</span>
-                      <span className="bg-slate-100 px-1.5 py-0.5 rounded">{p.storageGb}GB SSD</span>
+                      <span className="bg-slate-100 px-1.5 py-0.5 rounded">{formatStorageLabel(p.storageGb, p.storageType)}</span>
                       {p.batteryHealth && (
                         <span className="bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded">
                           🔋 {p.batteryHealth}
@@ -267,6 +296,26 @@ export default function ProductInventoryClient({
                     >
                       {p.stock > 0 ? `In Stock (${p.stock})` : 'Out of Stock'}
                     </span>
+                    <button
+                      type="button"
+                      disabled={togglingPriceId === p.id}
+                      onClick={() => handleTogglePriceVisibility(p.id, Boolean(p.showFullPrice))}
+                      className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer ${
+                        p.showFullPrice
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                      }`}
+                      title="Click to toggle Full Price vs Masked Price on storefront"
+                    >
+                      {togglingPriceId === p.id ? (
+                        <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                      ) : p.showFullPrice ? (
+                        <Eye className="w-2.5 h-2.5" />
+                      ) : (
+                        <EyeOff className="w-2.5 h-2.5" />
+                      )}
+                      <span>{p.showFullPrice ? 'Full Price ON' : 'Price Masked'}</span>
+                    </button>
                   </div>
 
                   <div className="shrink-0">
@@ -358,7 +407,7 @@ export default function ProductInventoryClient({
                       </p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <p className="text-[11px] text-slate-500">
-                          {p.processor} • {p.ramGb}GB RAM • {p.storageGb}GB SSD
+                          {p.processor} • {p.ramGb}GB RAM • {formatStorageLabel(p.storageGb, p.storageType)}
                         </p>
                         {(!p.images?.length || (p.images.length === 1 && p.images[0]?.url.includes('unsplash'))) && (
                           <Link
@@ -398,10 +447,30 @@ export default function ProductInventoryClient({
                         ₹{p.price.toLocaleString('en-IN')}
                       </span>
                       {p.originalPrice > p.price && (
-                        <span className="text-[10px] text-slate-400 line-through">
+                        <span className="text-[10px] text-slate-400 line-through block">
                           ₹{p.originalPrice.toLocaleString('en-IN')}
                         </span>
                       )}
+                      <button
+                        type="button"
+                        disabled={togglingPriceId === p.id}
+                        onClick={() => handleTogglePriceVisibility(p.id, Boolean(p.showFullPrice))}
+                        className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border transition-colors cursor-pointer ${
+                          p.showFullPrice
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                        }`}
+                        title="Toggle Full Price vs Masked (₹XX,XXX) on storefront"
+                      >
+                        {togglingPriceId === p.id ? (
+                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        ) : p.showFullPrice ? (
+                          <Eye className="w-2.5 h-2.5" />
+                        ) : (
+                          <EyeOff className="w-2.5 h-2.5" />
+                        )}
+                        <span>{p.showFullPrice ? 'Full ON' : 'Masked'}</span>
+                      </button>
                     </td>
 
                     {/* Stock */}

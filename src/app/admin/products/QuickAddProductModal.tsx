@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Plus, X, Loader2, Sparkles, Laptop, Check, Upload, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import CloudinaryMultiImageUploader from '@/components/admin/CloudinaryMultiImageUploader';
+import StorageConfigFields from '@/components/admin/StorageConfigFields';
+import PriceVisibilityToggle from '@/components/admin/PriceVisibilityToggle';
 
 interface Brand {
   id: string;
@@ -42,11 +44,13 @@ export default function QuickAddProductModal() {
     conditionGrade: 'LIKE_NEW',
     price: '',
     originalPrice: '',
+    showFullPrice: false,
     stock: '1',
     warrantyMonths: '12',
     processor: 'Intel Core i5 11th Gen',
     ramGb: '16',
     storageGb: '512',
+    storageType: '512GB NVMe SSD',
     screenSize: '14.0" FHD',
     batteryHealth: '90%+ Certified Health',
     imageUrl: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=1000&q=80',
@@ -119,11 +123,13 @@ export default function QuickAddProductModal() {
         conditionGrade: 'LIKE_NEW',
         price: '',
         originalPrice: '',
+        showFullPrice: false,
         stock: '1',
         warrantyMonths: '12',
         processor: 'Intel Core i5 11th Gen',
         ramGb: '16',
         storageGb: '512',
+        storageType: '512GB NVMe SSD',
         screenSize: '14.0" FHD',
         batteryHealth: '90%+ Certified Health',
         imageUrl: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=1000&q=80',
@@ -384,6 +390,13 @@ export default function QuickAddProductModal() {
                 </div>
               </div>
 
+              <PriceVisibilityToggle
+                compact
+                showFullPrice={formData.showFullPrice}
+                price={formData.price}
+                onChange={(val) => setFormData({ ...formData, showFullPrice: val })}
+              />
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Processor</label>
@@ -409,19 +422,14 @@ export default function QuickAddProductModal() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Storage SSD (GB)</label>
-                  <select
-                    value={formData.storageGb}
-                    onChange={(e) => setFormData({ ...formData, storageGb: e.target.value })}
-                    className="w-full bg-[#F7F8FA] border border-[#E8E8E8] rounded-xl p-2.5 outline-none focus:border-blue-600 text-slate-700 font-medium"
-                  >
-                    <option value="256">256 GB SSD</option>
-                    <option value="512">512 GB SSD</option>
-                    <option value="1024">1 TB SSD</option>
-                    <option value="2048">2 TB SSD</option>
-                  </select>
-                </div>
+                <StorageConfigFields
+                  compact
+                  storageGb={formData.storageGb}
+                  storageType={formData.storageType}
+                  onChange={({ storageGb, storageType }) =>
+                    setFormData({ ...formData, storageGb, storageType })
+                  }
+                />
               </div>
 
               <div className="bg-[#F7F8FA] border border-[#E8E8E8] rounded-2xl p-3.5">

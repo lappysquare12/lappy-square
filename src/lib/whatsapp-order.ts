@@ -94,6 +94,8 @@ export function generateWhatsAppOrderUrl(
 /**
  * Generate WhatsApp inquiry link for a single product
  */
+import { formatStorageLabel } from './price';
+
 export function generateSingleProductWhatsAppUrl(
   product: {
     id?: string;
@@ -104,6 +106,7 @@ export function generateSingleProductWhatsAppUrl(
     processor?: string;
     ramGb?: number;
     storageGb?: number;
+    storageType?: string | null;
     conditionGrade?: string;
     imageUrl?: string;
   },
@@ -112,12 +115,15 @@ export function generateSingleProductWhatsAppUrl(
   const rawNumber = (customPhoneNumber || DEFAULT_WHATSAPP_NUMBER).replace(/[^0-9]/g, '');
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lappysquare.com';
   const productUrl = product.slug ? `${baseUrl}/product/${product.slug}` : '';
+  const storageText = product.storageGb
+    ? ` | ${formatStorageLabel(product.storageGb, product.storageType)}`
+    : '';
 
   const msg = `Hii Lappy Square Team, I want this laptop. Please share today's best deal price:
 
 • *Product:* ${product.title}
 • *Product ID / SKU:* ${product.sku || product.id || 'N/A'}
-• *Specs:* ${product.processor || ''}${product.ramGb ? ` | ${product.ramGb}GB RAM` : ''}${product.storageGb ? ` | ${product.storageGb}GB SSD` : ''}
+• *Specs:* ${product.processor || ''}${product.ramGb ? ` | ${product.ramGb}GB RAM` : ''}${storageText}
 • *Condition:* ${product.conditionGrade || 'Grade A Certified'}
 ${productUrl ? `• *Product Link:* ${productUrl}\n` : ''}${product.imageUrl ? `• *Photo:* ${product.imageUrl}\n` : ''}
 Please share today's best discounted price, real photos, and store visit / pickup details. Thank you!`;

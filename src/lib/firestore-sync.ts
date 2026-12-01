@@ -160,6 +160,7 @@ async function runProductSync(): Promise<void> {
       const rawSku = fields.sku?.stringValue || `LS-${id.slice(-6).toUpperCase()}`;
       const price = getNumField(fields.price, 0);
       const originalPrice = getNumField(fields.originalPrice, price);
+      const showFullPrice = Boolean(fields.showFullPrice?.booleanValue);
       const stock = getNumField(fields.stock, 1);
       const conditionGrade = fields.conditionGrade?.stringValue || 'EXCELLENT';
       const series = fields.series?.stringValue || '';
@@ -241,6 +242,7 @@ async function runProductSync(): Promise<void> {
             categoryId: category.id,
             price,
             originalPrice,
+            showFullPrice,
             stock,
             conditionGrade: conditionGrade as any,
             processor,
@@ -287,6 +289,7 @@ async function runProductSync(): Promise<void> {
             categoryId: category.id,
             price,
             originalPrice,
+            showFullPrice,
             stock,
             conditionGrade: conditionGrade as any,
             processor,

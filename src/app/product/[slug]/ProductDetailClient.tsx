@@ -35,7 +35,7 @@ import { useWishlist } from '@/context/WishlistContext';
 import { useCompare, CompareProduct } from '@/context/CompareContext';
 import { generateSingleProductWhatsAppUrl } from '@/lib/whatsapp-order';
 import BrandLogo from '@/components/ui/BrandLogos';
-import { formatMaskedPrice } from '@/lib/price';
+import { formatDisplayPrice, formatStorageLabel, formatFullStorageLabel } from '@/lib/price';
 
 interface ProductDetailProps {
   product: {
@@ -46,6 +46,7 @@ interface ProductDetailProps {
     series?: string | null;
     price: number;
     originalPrice: number;
+    showFullPrice?: boolean;
     stock: number;
     conditionGrade: 'LIKE_NEW' | 'EXCELLENT' | 'GOOD';
     processor: string;
@@ -175,6 +176,7 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
     processor: product.processor,
     ramGb: product.ramGb,
     storageGb: product.storageGb,
+    storageType: product.storageType,
     conditionGrade: gradeInfo.title,
     imageUrl: imageUrls[0],
   });
@@ -247,10 +249,12 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
         sku: product.sku,
         price: product.price,
         originalPrice: product.originalPrice,
+        showFullPrice: product.showFullPrice,
         image: imageUrls[0],
         conditionGrade: product.conditionGrade,
         ramGb: product.ramGb,
         storageGb: product.storageGb,
+        storageType: product.storageType,
         processor: product.processor,
         stock: product.stock,
       },
@@ -272,12 +276,14 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
         slug: product.slug,
         price: product.price,
         originalPrice: product.originalPrice,
+        showFullPrice: product.showFullPrice,
         image: imageUrls[0],
         brand: product.brand.name,
         conditionGrade: product.conditionGrade,
         processor: product.processor,
         ramGb: product.ramGb,
         storageGb: product.storageGb,
+        storageType: product.storageType,
         screenSize: product.screenSize,
         graphicsCard: product.graphicsCard,
         os: product.os,
@@ -495,10 +501,10 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
               <div className="p-4 bg-[#F7F8FA] rounded-2xl border border-slate-200/80 space-y-1">
                 <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
                   <span className="text-2xl sm:text-3xl font-black text-slate-950" title="Get Today's Best Price on WhatsApp">
-                    {formatMaskedPrice(product.price)}
+                    {formatDisplayPrice(product.price, product.showFullPrice)}
                   </span>
                   <span className="text-xs sm:text-sm text-slate-400 line-through">
-                    {formatMaskedPrice(product.originalPrice)}
+                    {formatDisplayPrice(product.originalPrice, product.showFullPrice)}
                   </span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                     Special Offer Today
@@ -544,7 +550,7 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
                   <HardDrive className="w-4 h-4 text-slate-500 flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="text-[10px] text-slate-400 uppercase font-bold">Storage</p>
-                    <p className="font-semibold text-slate-900 truncate">{product.storageGb}GB {product.storageType || 'SSD'}</p>
+                    <p className="font-semibold text-slate-900 truncate">{formatStorageLabel(product.storageGb, product.storageType)}</p>
                   </div>
                 </div>
 
@@ -736,7 +742,7 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
                 <div className="p-3 bg-[#F7F8FA] rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
                   <span className="font-medium text-slate-500 shrink-0">Storage Capacity</span>
                   <span className="font-bold text-slate-900 text-right break-words min-w-0">
-                    {product.storageType ? product.storageType : `${product.storageGb}GB SSD`}
+                    {formatFullStorageLabel(product.storageGb, product.storageType)}
                   </span>
                 </div>
                 <div className="p-3 bg-[#F7F8FA] rounded-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">

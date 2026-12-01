@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Save, Laptop, Sparkles, Image as ImageIcon, Upload, Loader2 } from 'lucide-react';
 import CloudinaryMultiImageUploader from '@/components/admin/CloudinaryMultiImageUploader';
+import StorageConfigFields from '@/components/admin/StorageConfigFields';
+import PriceVisibilityToggle from '@/components/admin/PriceVisibilityToggle';
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -29,6 +31,7 @@ export default function NewProductPage() {
     conditionGrade: 'LIKE_NEW',
     price: '',
     originalPrice: '',
+    showFullPrice: false,
     stock: '2',
     processor: 'Intel Core i7',
     processorModel: 'Core i7-10610U vPro (Hexa-Core up to 4.9GHz)',
@@ -414,6 +417,12 @@ export default function NewProductPage() {
               />
             </div>
           </div>
+
+          <PriceVisibilityToggle
+            showFullPrice={formData.showFullPrice}
+            price={formData.price}
+            onChange={(val) => setFormData({ ...formData, showFullPrice: val })}
+          />
         </div>
 
         {/* Section 3: Full Technical Specifications */}
@@ -493,32 +502,13 @@ export default function NewProductPage() {
               />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Storage (GB SSD) *</label>
-              <select
-                value={formData.storageGb}
-                onChange={(e) => setFormData({ ...formData, storageGb: e.target.value })}
-                className="w-full bg-[#F7F8FA] border border-[#E8E8E8] rounded-xl p-3 outline-none font-semibold"
-              >
-                <option value="128">128 GB SSD</option>
-                <option value="256">256 GB SSD</option>
-                <option value="512">512 GB SSD</option>
-                <option value="1024">1 TB SSD</option>
-                <option value="2048">2 TB SSD</option>
-                <option value="4096">4 TB SSD</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Storage Type & Bus</label>
-              <input
-                type="text"
-                value={formData.storageType}
-                onChange={(e) => setFormData({ ...formData, storageType: e.target.value })}
-                placeholder="e.g. 512GB M.2 NVMe SSD"
-                className="w-full bg-[#F7F8FA] border border-[#E8E8E8] rounded-xl p-3 outline-none"
-              />
-            </div>
+            <StorageConfigFields
+              storageGb={formData.storageGb}
+              storageType={formData.storageType}
+              onChange={({ storageGb, storageType }) =>
+                setFormData({ ...formData, storageGb, storageType })
+              }
+            />
           </div>
 
           {/* Row 3: Display & Graphics */}

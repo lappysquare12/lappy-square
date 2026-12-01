@@ -17,7 +17,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/SocialIcons';
-import { formatMaskedPrice } from '@/lib/price';
+import { formatDisplayPrice, formatStorageLabel } from '@/lib/price';
 
 export default function CartPage() {
   const {
@@ -217,15 +217,15 @@ Hello Lappy Square Team, I want to book this order on WhatsApp for store pickup 
                     </Link>
 
                     <p className="text-xs text-slate-500 truncate">
-                      {item.processor} • {item.ramGb}GB RAM • {item.storageGb}GB SSD
+                      {item.processor} • {item.ramGb}GB RAM • {formatStorageLabel(item.storageGb, item.storageType)}
                     </p>
 
                     <div className="flex flex-wrap items-baseline gap-2 pt-1">
                       <span className="text-base sm:text-lg font-black text-slate-950">
-                        {formatMaskedPrice(item.price)}
+                        {formatDisplayPrice(item.price, item.showFullPrice)}
                       </span>
                       <span className="text-xs text-slate-400 line-through">
-                        {formatMaskedPrice(item.originalPrice)}
+                        {formatDisplayPrice(item.originalPrice, item.showFullPrice)}
                       </span>
                     </div>
                   </div>
