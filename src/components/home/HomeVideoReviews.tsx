@@ -21,36 +21,11 @@ export default function HomeVideoReviews({
 }) {
   const [selectedVideo, setSelectedVideo] = useState<VideoReviewItem | null>(null);
 
-  // Fallback items if none are yet in the database
-  const displayReviews: VideoReviewItem[] = reviews.length > 0 ? reviews : [
-    {
-      id: 'demo-1',
-      title: 'MacBook Air M1 Unboxing & Genuine Battery Health Review',
-      customerName: 'Aman Verma',
-      laptopModel: 'Apple MacBook Air M1',
-      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80',
-      rating: 5,
-    },
-    {
-      id: 'demo-2',
-      title: 'Lenovo ThinkPad T14 Testing - Corporate Grade Refurbished',
-      customerName: 'Pooja Khandelwal',
-      laptopModel: 'Lenovo ThinkPad T14 Gen 2',
-      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop&q=80',
-      rating: 5,
-    },
-    {
-      id: 'demo-3',
-      title: 'HP EliteBook 840 G7 - Best Value Laptop for Coding & Office',
-      customerName: 'Vikram Rajput',
-      laptopModel: 'HP EliteBook 840 G7 i7',
-      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop&q=80',
-      rating: 5,
-    },
-  ];
+  if (!reviews || reviews.length === 0) {
+    return null;
+  }
+
+  const displayReviews: VideoReviewItem[] = reviews;
 
   // Helper to extract YouTube embed URL
   const getEmbedUrl = (url: string) => {

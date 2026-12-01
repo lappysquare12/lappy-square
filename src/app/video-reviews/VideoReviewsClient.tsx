@@ -16,47 +16,8 @@ interface VideoReviewItem {
   rating: number;
 }
 
-const DEFAULT_VIDEO_REVIEWS: VideoReviewItem[] = [
-  {
-    id: 'vid-1',
-    title: 'Customer Unboxing & First Impressions — MacBook Pro M1',
-    customerName: 'Aman Verma (Delhi)',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80',
-    laptopModel: 'Apple MacBook Pro M1 (16GB RAM / 512GB SSD)',
-    rating: 5,
-  },
-  {
-    id: 'vid-2',
-    title: '1 Month Honest Coding Review — Lenovo ThinkPad T14',
-    customerName: 'Priya Sundaram (Bengaluru)',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80',
-    laptopModel: 'Lenovo ThinkPad T14 Gen 2 (Core i7 / 16GB)',
-    rating: 5,
-  },
-  {
-    id: 'vid-3',
-    title: 'Store Experience & 45-Point Testing Report Check',
-    customerName: 'Vikram Singh (Jaipur)',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=800&q=80',
-    laptopModel: 'Dell Latitude 7420 Ultrabook',
-    rating: 5,
-  },
-  {
-    id: 'vid-4',
-    title: 'Heavy Gaming & Thermal Test on Refurbished ASUS ROG',
-    customerName: 'Kunal Patel (Ahmedabad)',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=800&q=80',
-    laptopModel: 'ASUS ROG Strix Gaming Laptop (RTX 3060)',
-    rating: 5,
-  },
-];
-
 export default function VideoReviewsClient({ initialReviews }: { initialReviews: VideoReviewItem[] }) {
-  const reviews = initialReviews.length > 0 ? initialReviews : DEFAULT_VIDEO_REVIEWS;
+  const reviews = initialReviews;
   const [activeVideo, setActiveVideo] = useState<VideoReviewItem | null>(null);
 
   return (
@@ -90,6 +51,15 @@ export default function VideoReviewsClient({ initialReviews }: { initialReviews:
         </div>
 
         {/* Video Grid */}
+        {reviews.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-[#E8E8E8] p-12 text-center space-y-3 shadow-xs">
+            <Video className="w-10 h-10 text-slate-300 mx-auto" />
+            <h2 className="text-lg font-bold text-slate-900">Customer Video Reviews Coming Soon</h2>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+              Verified unboxing clips and laptop review stories from our buyers will appear here shortly.
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           {reviews.map((rev) => (
             <div
@@ -165,6 +135,7 @@ export default function VideoReviewsClient({ initialReviews }: { initialReviews:
             </div>
           ))}
         </div>
+        )}
 
         {/* Video Player Modal */}
         {activeVideo && (
