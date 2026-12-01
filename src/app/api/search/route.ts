@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 import { formatMaskedPrice } from '@/lib/price';
 
 export async function GET(req: Request) {
   try {
+    await ensureFirestoreProductsSynced();
     const { searchParams } = new URL(req.url);
     const query = searchParams.get('q')?.trim() || '';
 

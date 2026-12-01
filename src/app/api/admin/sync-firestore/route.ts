@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { syncProductToFirestore, getProductsFromFirestore } from '@/lib/firebase';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 
 export async function POST() {
   try {
     await requireAuth(['SUPER_ADMIN', 'ADMIN']);
+
+    // Pull latest Firestore changes and purge deleted tombstones BEFORE pushing local state
+    await ensureFirestoreProductsSynced(true);
 
     const allProducts = await prisma.product.findMany({
       include: { brand: true, category: true, images: true },

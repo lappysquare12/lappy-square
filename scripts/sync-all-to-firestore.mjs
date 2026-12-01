@@ -38,6 +38,7 @@ async function syncAll() {
       conditionGrade: p.conditionGrade,
       brandName: p.brand?.name || '',
       categoryName: p.category?.name || '',
+      series: p.series || '',
       processor: p.processor,
       processorModel: p.processorModel || '',
       processorGen: p.processorGen || '',

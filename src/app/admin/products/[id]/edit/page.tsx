@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 import ProductEditForm from './ProductEditForm';
 
 export const revalidate = 0;
@@ -14,6 +15,7 @@ interface ProductEditPageProps {
 
 export default async function ProductEditPage({ params }: ProductEditPageProps) {
   await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+  await ensureFirestoreProductsSynced();
   const { id } = await params;
 
   const [product, brands, categories, brandSeries] = await Promise.all([

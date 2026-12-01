@@ -14,11 +14,16 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/SocialIcons';
 import { requireAuth } from '@/lib/auth';
+import { ensureFirestoreProductsSynced, ensureFirestoreEnquiriesSynced } from '@/lib/firestore-sync';
 
 export const revalidate = 0;
 
 export default async function AdminDashboardPage() {
   await requireAuth(['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER']);
+  await Promise.all([
+    ensureFirestoreProductsSynced(),
+    ensureFirestoreEnquiriesSynced(),
+  ]);
 
   const [
     totalProducts,

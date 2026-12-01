@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 import ProductCard from '@/components/ui/ProductCard';
 import { Laptop, Sparkles, Filter, ArrowLeft, Gamepad2, GraduationCap, Code2 } from 'lucide-react';
 import { AppleLogo, WindowsLogo } from '@/components/ui/BrandLogos';
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
 }
 
 export default async function CollectionPage({ params }: CollectionPageProps) {
+  await ensureFirestoreProductsSynced();
   const { slug } = await params;
 
   let whereClause: any = { active: true };

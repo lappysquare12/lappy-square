@@ -1,9 +1,11 @@
 import { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
 
 export const revalidate = 3600; // revalidate hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await ensureFirestoreProductsSynced();
   let baseUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
