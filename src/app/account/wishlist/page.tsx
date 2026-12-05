@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
 import { Heart, Trash2, ShoppingCart, ArrowRight } from 'lucide-react';
+import { formatDisplayPrice } from '@/lib/price';
 
 export default function WishlistPage() {
   const { wishlist, removeFromWishlist } = useWishlist();
@@ -90,10 +91,10 @@ export default function WishlistPage() {
 
                 <div className="flex items-baseline gap-2 mb-4">
                   <span className="text-base font-black text-slate-950">
-                    ₹{item.price.toLocaleString('en-IN')}
+                    {formatDisplayPrice(item.price, item.showFullPrice)}
                   </span>
                   <span className="text-xs text-slate-400 line-through">
-                    ₹{item.originalPrice.toLocaleString('en-IN')}
+                    {formatDisplayPrice(item.originalPrice, item.showFullPrice)}
                   </span>
                 </div>
               </div>
@@ -108,11 +109,13 @@ export default function WishlistPage() {
                       sku: `WSH-${item.productId.slice(0, 5)}`,
                       price: item.price,
                       originalPrice: item.originalPrice,
+                      showFullPrice: item.showFullPrice,
                       image: item.image,
                       conditionGrade: item.conditionGrade,
-                      ramGb: 16,
-                      storageGb: 512,
-                      processor: 'Intel Core / Apple',
+                      ramGb: item.ramGb || 16,
+                      storageGb: item.storageGb || 512,
+                      storageType: item.storageType,
+                      processor: item.processor || 'Intel Core / Apple',
                       stock: 1,
                     });
                     removeFromWishlist(item.productId);

@@ -1,17 +1,21 @@
 import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
+import { ensureFirestoreProductsSynced } from '@/lib/firestore-sync';
+import { formatDisplayPrice } from '@/lib/price';
 import { ArrowRight, Laptop, ChevronRight, Award, Sparkles } from 'lucide-react';
 
-export const revalidate = 60;
+export const revalidate = 0;
+export const dynamic = 'force-dynamic';
 
 export default async function BrandsPage() {
+  await ensureFirestoreProductsSynced();
   const brands = await prisma.brand.findMany({
     where: { active: true },
     include: {
       products: {
         where: { active: true },
-        select: { id: true, price: true },
+        select: { id: true, price: true, showFullPrice: true },
       },
     },
     orderBy: { displayOrder: 'asc' },
@@ -51,8 +55,8 @@ export default async function BrandsPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {brands.map((b) => {
-            const minPrice = b.products.length > 0
-              ? Math.min(...b.products.map((p) => p.price))
+            const cheapest = b.products.length > 0
+              ? b.products.reduce((min, p) => (p.price < min.price ? p : min), b.products[0])
               : null;
 
             return (
@@ -78,7 +82,7 @@ export default async function BrandsPage() {
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-900">
-                    {minPrice ? `From ₹${minPrice.toLocaleString('en-IN')}` : 'View Collection'}
+                    {cheapest ? `From ${formatDisplayPrice(cheapest.price, cheapest.showFullPrice)}` : 'View Collection'}
                   </span>
                   <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200 group-hover:bg-blue-700 group-hover:border-blue-700 text-slate-600 group-hover:text-white flex items-center justify-center transition-all shadow-xs">
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />

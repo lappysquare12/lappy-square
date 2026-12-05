@@ -20,10 +20,12 @@ import {
   Zap
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/SocialIcons';
+import { formatDisplayPrice } from '@/lib/price';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, discountAmount, totalAmount, coupon, clearCart } = useCart();
+  const allItemsShowFullPrice = items.length > 0 && items.every((it) => Boolean(it.showFullPrice));
 
   useEffect(() => {
     router.replace('/cart');
@@ -192,7 +194,7 @@ export default function CheckoutPage() {
             </div>
             <div className="text-right">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Total Payable</span>
-              <span className="text-lg font-black text-slate-950">₹{totalAmount.toLocaleString('en-IN')}</span>
+              <span className="text-lg font-black text-slate-950">{formatDisplayPrice(totalAmount, allItemsShowFullPrice)}</span>
             </div>
           </div>
 
@@ -457,7 +459,7 @@ export default function CheckoutPage() {
                         <p className="text-[11px] text-slate-500">Qty: {i.quantity} • {i.conditionGrade}</p>
                       </div>
                       <span className="font-bold text-slate-900 whitespace-nowrap">
-                        ₹{(i.price * i.quantity).toLocaleString('en-IN')}
+                        {formatDisplayPrice(i.price * i.quantity, i.showFullPrice)}
                       </span>
                     </div>
                   ))}
@@ -468,14 +470,14 @@ export default function CheckoutPage() {
                   <div className="flex justify-between">
                     <span>Subtotal</span>
                     <span className="font-semibold text-slate-900">
-                      ₹{subtotal.toLocaleString('en-IN')}
+                      {formatDisplayPrice(subtotal, allItemsShowFullPrice)}
                     </span>
                   </div>
 
                   {discountAmount > 0 && (
                     <div className="flex justify-between text-emerald-700 font-semibold">
                       <span>Coupon Applied ({coupon?.code})</span>
-                      <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                      <span>-{formatDisplayPrice(discountAmount, allItemsShowFullPrice)}</span>
                     </div>
                   )}
 
@@ -495,7 +497,7 @@ export default function CheckoutPage() {
                       <span className="text-[10px] text-slate-500">Includes all taxes and 45-point testing report</span>
                     </div>
                     <span className="text-2xl font-black text-slate-950">
-                      ₹{totalAmount.toLocaleString('en-IN')}
+                      {formatDisplayPrice(totalAmount, allItemsShowFullPrice)}
                     </span>
                   </div>
                 </div>
@@ -525,8 +527,8 @@ export default function CheckoutPage() {
                     {loading
                       ? 'Confirming Order...'
                       : formData.paymentMethod === 'WHATSAPP_ORDER'
-                      ? `Place Order via WhatsApp (₹${totalAmount.toLocaleString('en-IN')})`
-                      : `Confirm Cash on Delivery (₹${totalAmount.toLocaleString('en-IN')})`}
+                      ? `Place Order via WhatsApp (${formatDisplayPrice(totalAmount, allItemsShowFullPrice)})`
+                      : `Confirm Cash on Delivery (${formatDisplayPrice(totalAmount, allItemsShowFullPrice)})`}
                   </span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>

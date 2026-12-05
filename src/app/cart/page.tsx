@@ -17,7 +17,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/SocialIcons';
-import { formatDisplayPrice, formatStorageLabel } from '@/lib/price';
+import { formatDisplayPrice, formatMaskedPrice, formatStorageLabel } from '@/lib/price';
 
 export default function CartPage() {
   const {
@@ -38,6 +38,7 @@ export default function CartPage() {
   const [applying, setApplying] = useState(false);
 
   const itemCount = items.reduce((acc, it) => acc + it.quantity, 0);
+  const allItemsShowFullPrice = items.length > 0 && items.every((it) => Boolean(it.showFullPrice));
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,26 +56,37 @@ export default function CartPage() {
 
   const handleWhatsAppCartOrder = () => {
     const itemsList = items
-      .map(
-        (it, idx) =>
-          `${idx + 1}. *${it.title}*
-   • Price: ₹${it.price.toLocaleString('en-IN')} | Qty: ${it.quantity}
-   • Total: ₹${(it.price * it.quantity).toLocaleString('en-IN')}`
-      )
+      .map((it, idx) => {
+        const unitPrice = formatDisplayPrice(it.price, it.showFullPrice);
+        const lineTotal = it.showFullPrice
+          ? ` | Total: ₹${(it.price * it.quantity).toLocaleString('en-IN')}`
+          : '';
+        return `${idx + 1}. *${it.title}*
+   • Price: ${unitPrice} | Qty: ${it.quantity}${lineTotal}`;
+      })
       .join('\n\n');
 
     const couponLine = coupon
-      ? `\n*Coupon Applied:* ${coupon.code} (-₹${discountAmount.toLocaleString('en-IN')})`
+      ? allItemsShowFullPrice
+        ? `\n*Coupon Applied:* ${coupon.code} (-₹${discountAmount.toLocaleString('en-IN')})`
+        : `\n*Coupon Applied:* ${coupon.code}`
       : '';
+
+    const subtotalDisplay = allItemsShowFullPrice
+      ? `₹${subtotal.toLocaleString('en-IN')}`
+      : formatMaskedPrice(subtotal);
+    const totalDisplay = allItemsShowFullPrice
+      ? `*₹${totalAmount.toLocaleString('en-IN')}*`
+      : `*${formatMaskedPrice(totalAmount)}* (Share today's best price)`;
 
     const message = `*NEW DIRECT ORDER VIA WHATSAPP — LAPPY SQUARE*
 ━━━━━━━━━━━━━━━━━━━━
 *ITEMS IN MY CART:*
 ${itemsList}
 
-*Subtotal:* ₹${subtotal.toLocaleString('en-IN')}${couponLine}
+*Subtotal:* ${subtotalDisplay}${couponLine}
 *Store Pickup & Demo:* FREE
-*TOTAL PAYABLE:* *₹${totalAmount.toLocaleString('en-IN')}*
+*TOTAL PAYABLE:* ${totalDisplay}
 
 *Lappy Square Assurance:*
 • 45-Point Lab Diagnostics Report
@@ -295,7 +307,9 @@ Hello Lappy Square Team, I want to book this order on WhatsApp for store pickup 
                       <span>{coupon.code} Applied</span>
                     </div>
                     <p className="text-[11px] text-emerald-700 font-medium">
-                      Instant discount of ₹{discountAmount.toLocaleString('en-IN')}
+                      {allItemsShowFullPrice
+                        ? `Instant discount of ₹${discountAmount.toLocaleString('en-IN')}`
+                        : 'Instant coupon discount applied'}
                     </p>
                   </div>
                   <button
@@ -358,14 +372,14 @@ Hello Lappy Square Team, I want to book this order on WhatsApp for store pickup 
                 <div className="flex justify-between">
                   <span>Cart Subtotal</span>
                   <span className="font-semibold text-slate-900">
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    {formatDisplayPrice(subtotal, allItemsShowFullPrice)}
                   </span>
                 </div>
 
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
                     <span>Coupon Savings</span>
-                    <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                    <span>-{formatDisplayPrice(discountAmount, allItemsShowFullPrice)}</span>
                   </div>
                 )}
 
@@ -390,7 +404,7 @@ Hello Lappy Square Team, I want to book this order on WhatsApp for store pickup 
                     <span className="text-[10px] text-slate-500">All taxes & warranty included</span>
                   </div>
                   <span className="text-2xl font-black text-slate-950">
-                    ₹{totalAmount.toLocaleString('en-IN')}
+                    {formatDisplayPrice(totalAmount, allItemsShowFullPrice)}
                   </span>
                 </div>
               </div>

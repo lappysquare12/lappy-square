@@ -204,8 +204,13 @@ export default function ProductCard({ product }: ProductCardProps) {
                     slug: product.slug,
                     price: product.price,
                     originalPrice: product.originalPrice,
+                    showFullPrice: product.showFullPrice,
                     image: imageUrl,
                     conditionGrade: product.conditionGrade,
+                    ramGb: product.ramGb,
+                    storageGb: product.storageGb,
+                    storageType: product.storageType,
+                    processor: product.processor,
                   });
                 }}
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-all ${

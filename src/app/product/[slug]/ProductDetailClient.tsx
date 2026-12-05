@@ -464,8 +464,13 @@ export default function ProductDetailClient({ product }: ProductDetailProps) {
                         slug: product.slug,
                         price: product.price,
                         originalPrice: product.originalPrice,
+                        showFullPrice: product.showFullPrice,
                         image: imageUrls[0],
                         conditionGrade: product.conditionGrade,
+                        ramGb: product.ramGb,
+                        storageGb: product.storageGb,
+                        storageType: product.storageType,
+                        processor: product.processor,
                       })
                     }
                     className={`p-1.5 sm:p-2 rounded-full border transition-colors ${

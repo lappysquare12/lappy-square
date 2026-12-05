@@ -8,8 +8,13 @@ export interface WishlistItem {
   slug: string;
   price: number;
   originalPrice: number;
+  showFullPrice?: boolean;
   image: string;
   conditionGrade: string;
+  ramGb?: number;
+  storageGb?: number;
+  storageType?: string | null;
+  processor?: string;
 }
 
 interface WishlistContextType {
